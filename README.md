@@ -1,7 +1,7 @@
-# PVMedMambaCNN — Parallel Vision MedMamba with CNN and Gating
+# PVMedMambaCNN — Kiến Trúc Lai Ba Nhánh Song Song cho Phân Loại Ảnh Y Tế
 
 <p align="center">
-  <b>A Hybrid Three-Way Architecture for Medical Image Classification</b>
+  <b>Mô hình State Space đa phân đoạn kết hợp Gated CNN cho phân loại ảnh y tế</b>
 </p>
 
 <p align="center">
@@ -13,113 +13,116 @@
 
 ---
 
-## 📖 Overview
+## 📖 Tổng quan
 
-**PVMedMambaCNN** is a novel hybrid deep learning architecture that integrates three complementary feature extraction mechanisms for medical image classification, particularly chest X-ray classification (COVID-19, Normal, Pneumonia).
+**PVMedMambaCNN** (Parallel Vision MedMamba with CNN and Gating) là một kiến trúc mạng nơ-ron sâu lai mới, được thiết kế chuyên biệt cho bài toán phân loại ảnh y tế, đặc biệt là ảnh X-quang phổi (COVID-19, Bình thường, Viêm phổi).
 
-The model combines:
-1. **Multi-scale Convolution Branch** — Local feature extraction with multiple receptive fields (inspired by MedMamba)
-2. **Parallel SSM with Aggregation (PSSM-A)** — Long-range dependency modeling via parallel State Space Models with cross-segment attention aggregation
-3. **Gated CNN Branch** — Information flow control using gating mechanisms (inspired by MambaOut)
+Mô hình kết hợp đồng thời ba cơ chế trích xuất đặc trưng bổ sung lẫn nhau:
 
-These three branches operate in parallel on different channel subsets and are fused through channel shuffle, enabling the model to simultaneously capture local patterns, global dependencies, and controlled information flow.
+1. **Nhánh Tích chập Đa tỉ lệ (Multi-scale Convolution)** — Trích xuất đặc trưng cục bộ với nhiều trường tiếp nhận khác nhau, kế thừa từ MedMamba
+2. **Nhánh SSM Đa phân đoạn Song song (PSSM-A)** — Mô hình hóa phụ thuộc tầm xa thông qua State Space Model song song trên các phân đoạn chồng lấp, tổng hợp bằng cơ chế attention liên phân đoạn
+3. **Nhánh Gated CNN** — Kiểm soát luồng thông tin bằng cơ chế cổng (gating mechanism) kết hợp tích chập depthwise, lấy cảm hứng từ MambaOut
+
+Ba nhánh vận hành song song trên các tập con kênh đặc trưng khác nhau (tỉ lệ 1/4 : 1/2 : 1/4) và được kết nối thông qua phép xáo trộn kênh (channel shuffle).
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Kiến trúc
+
+### Tổng quan kiến trúc phân tầng
 
 ```
-Input Image (224×224×3)
+Ảnh đầu vào (224×224×3)
         │
-   PatchEmbed2D (patch=4×4)
+   PatchEmbed2D (patch 4×4)
         │
    ┌────┴────┐
-   │  Stage 1 │ — dims=96,  blocks=2, segments=4
-   │  Stage 2 │ — dims=192, blocks=2, segments=8
-   │  Stage 3 │ — dims=384, blocks=4, segments=16
-   │  Stage 4 │ — dims=768, blocks=2, segments=16
+   │ Tầng 1  │ — kênh=96,  blocks=2, phân đoạn=4
+   │ Tầng 2  │ — kênh=192, blocks=2, phân đoạn=8
+   │ Tầng 3  │ — kênh=384, blocks=4, phân đoạn=16
+   │ Tầng 4  │ — kênh=768, blocks=2, phân đoạn=16
    └────┬────┘
         │
-  Global Avg Pool → Classification Head
+  Global Avg Pool → Lớp phân loại
 ```
 
-### HybridBlock (Three-Way Parallel Processing)
+### Khối HybridBlock (Xử lý Song song Ba nhánh)
 
 ```
-Input (B, H, W, C)
-    ├── Conv Branch (C/4)     — Multi-scale Conv [3×3, 3×3, 1×1]
-    ├── PSSM-A Branch (C/2)   — Overlapping Segments → SSM → Cross-Attention Aggregation
-    └── Gated CNN Branch (C/4) — DWConv → Spatial Gate → Channel Mix → FFN (all with SiLU gating)
+Đầu vào (B, H, W, C)
+    ├── Nhánh Conv (C/4)       — Tích chập đa tỉ lệ [3×3, 3×3, 1×1]
+    ├── Nhánh PSSM-A (C/2)    — Phân đoạn chồng lấp → SSM → Tổng hợp Attention liên phân đoạn
+    └── Nhánh Gated CNN (C/4)  — DWConv → Cổng không gian → Trộn kênh → FFN (cổng SiLU)
     │
-    └── Concatenate → Channel Shuffle → Residual Connection → Output
+    └── Nối kênh → Xáo trộn kênh → Kết nối tắt → Đầu ra
 ```
 
-### Key Modules
+### Các Module chính
 
-| Module | Description |
-|--------|-------------|
-| **MultiScaleSegmentSSM** | SSM unit with parallel 3×3, 5×5, 7×7 depthwise convolutions and adaptive scale attention |
-| **CrossSegmentAttentionAggregation** | Multi-head cross-attention for segment fusion with sinusoidal position encoding |
-| **EnhancedGatedCNNBlock** | Depthwise conv + spatial gating + gated channel mixing + gated FFN with layer scaling |
-| **ResidualFeatureFusion** | ECA-based branch weighting with learnable importance and residual refinement |
-| **EnhancedPSSM-A** | Full PSSM-A pipeline: projection → DWConv → overlapping segmentation → parallel SSM → attention aggregation |
+| Module | Mô tả |
+|--------|-------|
+| **MultiScaleSegmentSSM** | Đơn vị SSM với 3 nhánh tích chập depthwise song song (3×3, 5×5, 7×7) và cơ chế attention tỉ lệ thích nghi |
+| **CrossSegmentAttentionAggregation** | Tổng hợp liên phân đoạn bằng multi-head cross-attention với mã hóa vị trí sin/cos |
+| **EnhancedGatedCNNBlock** | Tích chập depthwise + cổng không gian + trộn kênh có cổng + FFN có cổng với layer scaling |
+| **ResidualFeatureFusion** | Tổng hợp đặc trưng ba nhánh bằng trọng số học được + ECA attention + tinh chỉnh thặng dư |
+| **EnhancedPSSM-A** | Pipeline PSSM-A đầy đủ: chiếu mở rộng → DWConv → phân đoạn chồng lấp → SSM song song → tổng hợp attention |
 
 ---
 
-## 📊 Results
+## 📊 Kết quả
 
-### Performance on Chest X-ray Dataset (COVID-19 / Normal / Pneumonia)
+### Hiệu năng trên tập dữ liệu X-quang phổi (COVID-19 / Bình thường / Viêm phổi)
 
-| Metric | Value |
-|--------|-------|
-| **AUC (macro)** | **> 0.99** |
+| Chỉ số | Giá trị |
+|--------|---------|
+| **AUC (macro)** | **> 0,99** |
 | **Accuracy** | > 95% |
 | **F1-score (macro)** | > 95% |
-| **Parameters** | ~53M (Tiny variant) |
+| **Số tham số** | ~53M (biến thể Tiny) |
 
-### Architecture Variants
+### Các biến thể kiến trúc
 
-| Variant | Dims | Depths | Params |
-|---------|------|--------|--------|
+| Biến thể | Chiều kênh | Số blocks | Tham số |
+|-----------|-----------|-----------|---------|
 | **Tiny** | [96, 192, 384, 768] | [2, 2, 4, 2] | ~53M |
 | **Small** | [96, 192, 384, 768] | [2, 2, 12, 2] | ~80M |
 | **Base** | [128, 256, 512, 1024] | [2, 2, 12, 2] | ~150M |
 
-### Architecture Modes
+### Các chế độ kiến trúc
 
-| Mode | Branches | Description |
-|------|----------|-------------|
-| `three_way` | Conv ‖ PSSM-A ‖ Gated CNN | Full three-way parallel (best AUC) |
-| `two_way_pssm_gated` | PSSM-A ‖ Gated CNN | Without convolution branch |
-| `two_way_conv_gated` | Conv ‖ Gated CNN | Without SSM branch |
-| `sequential` | Conv → PSSM-A → Gated CNN | Sequential processing |
+| Chế độ | Nhánh | Mô tả |
+|--------|-------|-------|
+| `three_way` | Conv ‖ PSSM-A ‖ Gated CNN | Ba nhánh song song đầy đủ (AUC tốt nhất) |
+| `two_way_pssm_gated` | PSSM-A ‖ Gated CNN | Không có nhánh tích chập |
+| `two_way_conv_gated` | Conv ‖ Gated CNN | Không có nhánh SSM |
+| `sequential` | Conv → PSSM-A → Gated CNN | Xử lý tuần tự |
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Bắt đầu
 
-### Prerequisites
+### Yêu cầu hệ thống
 
 - Python ≥ 3.8
 - PyTorch ≥ 2.0
-- CUDA ≥ 11.7 (recommended)
-- GPU with ≥ 16GB VRAM
+- CUDA ≥ 11.7 (khuyến nghị)
+- GPU với ≥ 16GB VRAM
 
-### Installation
+### Cài đặt
 
 ```bash
-git clone https://github.com/<your-username>/PMedMamba.git
+git clone https://github.com/BesBoo/PMedMamba.git
 cd PMedMamba
 
-# Install dependencies
+# Cài đặt các thư viện phụ thuộc
 pip install torch torchvision torchaudio
 pip install timm einops tqdm scikit-learn matplotlib seaborn
-pip install mamba-ssm  # Optional: for optimized selective scan on GPU
+pip install mamba-ssm  # Tùy chọn: phép quét chọn lọc tối ưu trên GPU
 ```
 
-### Dataset Structure
+### Cấu trúc dữ liệu
 
-Organize your chest X-ray dataset as follows:
+Tổ chức tập dữ liệu ảnh X-quang phổi theo cấu trúc sau:
 
 ```
 data/
@@ -135,13 +138,13 @@ data/
 │       └── ...
 ```
 
-The training script will automatically split into train/val sets if needed.
+Script huấn luyện sẽ tự động chia tập train/val nếu cần.
 
 ---
 
-## 💻 Usage
+## 💻 Hướng dẫn sử dụng
 
-### Training from Scratch
+### Huấn luyện từ đầu
 
 ```bash
 python train_pvmedmambacnn.py \
@@ -158,7 +161,7 @@ python train_pvmedmambacnn.py \
     --track_auc
 ```
 
-### Fine-tuning for Higher AUC
+### Tinh chỉnh (Fine-tuning) để nâng AUC
 
 ```bash
 python finetune_for_auc.py \
@@ -169,14 +172,14 @@ python finetune_for_auc.py \
     --use_tta
 ```
 
-Features:
-- **EMA (Exponential Moving Average)** for weight smoothing
-- **Layer-wise LR decay** (backbone 10x lower than head)
-- **SWA (Stochastic Weight Averaging)** starting from epoch 15
-- **TTA (Test-Time Augmentation)** with horizontal/vertical flip
-- **MixUp/CutMix** augmentation with auto-disable after epoch 20
+Các kỹ thuật được tích hợp:
+- **EMA (Exponential Moving Average)** — Làm mượt trọng số mô hình
+- **Tốc độ học phân tầng** — Backbone có LR thấp hơn 10 lần so với head
+- **SWA (Stochastic Weight Averaging)** — Bắt đầu từ epoch 15, tìm nghiệm phẳng hơn
+- **TTA (Test-Time Augmentation)** — Lật ngang/dọc khi kiểm tra
+- **MixUp/CutMix** — Tăng cường dữ liệu, tự động tắt sau epoch 20
 
-### Model Evaluation
+### Đánh giá mô hình
 
 ```bash
 python evaluate_model.py \
@@ -185,82 +188,82 @@ python evaluate_model.py \
     --use_tta
 ```
 
-Outputs:
-- AUC (macro & per-class)
+Kết quả đầu ra bao gồm:
+- AUC (macro và theo từng lớp)
 - Precision, Sensitivity (Recall), Specificity
 - F1-score, Overall Accuracy
-- Confusion Matrix
-- Model FLOPs & Parameters
+- Ma trận nhầm lẫn (Confusion Matrix)
+- FLOPs và số tham số mô hình
 
 ---
 
-## 📁 Project Structure
+## 📁 Cấu trúc dự án
 
 ```
 PMedMamba/
 │
-├── PVMedMambaCNNGate.py           # Main model: HybridBlock, PSSM-A, VSSM_Hybrid
-├── PVMedMambaV2_Improved.py       # Improved components: MultiScaleSegmentSSM,
+├── PVMedMambaCNNGate.py           # Mô hình chính: HybridBlock, PSSM-A, VSSM_Hybrid
+├── PVMedMambaV2_Improved.py       # Các module cải tiến: MultiScaleSegmentSSM,
 │                                  #   CrossSegmentAttentionAggregation,
 │                                  #   EnhancedGatedCNNBlock, ResidualFeatureFusion
-├── train_pvmedmambacnn.py         # Training script with full pipeline
-├── finetune_for_auc.py            # Fine-tuning script (EMA + TTA + SWA)
-├── evaluate_model.py              # Comprehensive evaluation with TTA
-├── custom_data_handler_hybrid.py  # Data loading: MixUp, CutMix, MedMNIST support
+├── train_pvmedmambacnn.py         # Script huấn luyện đầy đủ
+├── finetune_for_auc.py            # Script tinh chỉnh (EMA + TTA + SWA)
+├── evaluate_model.py              # Đánh giá toàn diện với TTA
+├── custom_data_handler_hybrid.py  # Xử lý dữ liệu: MixUp, CutMix, hỗ trợ MedMNIST
 │
-├── MedMamba/                      # Reference MedMamba implementation
+├── MedMamba/                      # Triển khai tham chiếu MedMamba
 │   ├── MedMamba.py
 │   └── train.py
 │
-├── PVMamba/                       # Reference PVMamba implementation
+├── PVMamba/                       # Triển khai tham chiếu PVMamba
 │   └── classification/
 │
-├── PVMedMamba/                    # Earlier PVMedMamba experiments
+├── PVMedMamba/                    # Các thí nghiệm PVMedMamba trước đó
 │   ├── PVMedMamba.py
 │   ├── train_pvmedmamba.py
 │   └── evaluated_model.py
 │
-├── data/                          # Dataset directory (not tracked)
-├── bao_cao_ket_qua_nghien_cuu.md  # Research report (Vietnamese)
+├── data/                          # Thư mục dữ liệu (không đưa lên Git)
+├── bao_cao_ket_qua_nghien_cuu.md  # Báo cáo kết quả nghiên cứu
 └── README.md
 ```
 
 ---
 
-## 🔬 Technical Details
+## 🔬 Chi tiết kỹ thuật
 
-### PSSM-A (Parallel SSM with Aggregation)
+### Module PSSM-A (Parallel SSM with Aggregation)
 
-The core innovation: instead of scanning the entire image as a single 1D sequence, PSSM-A:
+Đây là đóng góp cốt lõi của nghiên cứu. Thay vì quét toàn bộ ảnh như một chuỗi 1D duy nhất, PSSM-A thực hiện:
 
-1. **Segments** the feature map into overlapping spatial regions (default: 4 segments, 40% overlap)
-2. **Processes** each segment independently through a dedicated SSM instance with multi-scale convolutions
-3. **Aggregates** segment outputs using multi-head cross-attention with sinusoidal positional encoding
+1. **Phân đoạn (Segmentation)**: Chia bản đồ đặc trưng thành các vùng không gian chồng lấp (mặc định: 4 vùng, chồng lấp 40%)
+2. **Xử lý song song (Parallel Processing)**: Mỗi vùng được xử lý độc lập bởi một instance SSM riêng biệt với tích chập đa tỉ lệ
+3. **Tổng hợp (Aggregation)**: Kết quả các vùng được tổng hợp bằng multi-head cross-attention với mã hóa vị trí sin/cos
 
-This approach preserves 2D spatial structure while leveraging SSM's efficient O(L) sequence modeling.
+Cách tiếp cận này bảo toàn cấu trúc không gian 2D trong khi tận dụng khả năng mô hình hóa chuỗi hiệu quả O(L) của SSM.
 
-### Progressive Segment Scaling
+### Chiến lược tăng tiến số phân đoạn (Progressive Segment Scaling)
 
-Segment count increases with network depth:
+Số lượng phân đoạn tăng dần theo chiều sâu mạng, phù hợp với đặc tính của bản đồ đặc trưng tại mỗi tầng:
 
-| Stage | Channels | Segments |
-|-------|----------|----------|
+| Tầng | Số kênh | Số phân đoạn |
+|------|---------|-------------|
 | 1 | 96 | 4 |
 | 2 | 192 | 8 |
 | 3 | 384 | 16 |
 | 4 | 768 | 16 |
 
-### Training Strategy
+### Chiến lược huấn luyện
 
-- **Loss**: Focal Loss (γ=2.0) + Label Smoothing (0.05) for class-imbalanced medical data
-- **Optimizer**: AdamW with cosine annealing and warmup
-- **Augmentation**: MixUp (α=0.4) + CutMix (α=1.0) with balanced sampling
-- **Regularization**: DropPath, gradient clipping, EMA
-- **Evaluation**: AUC-ROC as primary metric (robust to class imbalance)
+- **Hàm mất mát**: Focal Loss (γ=2.0) + Label Smoothing (0.05) — phù hợp với dữ liệu y tế mất cân bằng lớp
+- **Bộ tối ưu**: AdamW với lịch trình cosine annealing và warmup
+- **Tăng cường dữ liệu**: MixUp (α=0.4) + CutMix (α=1.0) kết hợp lấy mẫu cân bằng
+- **Chính quy hóa**: DropPath, gradient clipping, EMA
+- **Đánh giá**: AUC-ROC làm chỉ số chính (bền vững với mất cân bằng lớp)
 
 ---
 
-## 📚 References
+## 📚 Tài liệu tham khảo
 
 - **MedMamba**: Yue & Li, 2024 — *MedMamba: Vision Mamba for Medical Image Classification*
 - **Mamba**: Gu & Dao, 2023 — *Mamba: Linear-Time Sequence Modeling with Selective State Spaces*
@@ -272,12 +275,12 @@ Segment count increases with network depth:
 
 ---
 
-## 📄 License
+## 📄 Giấy phép
 
-This project is licensed under the MIT License.
+Dự án được phát hành theo giấy phép MIT.
 
 ---
 
-## 🙏 Acknowledgments
+## 🙏 Lời cảm ơn
 
-This research was conducted as part of a university-level research project on developing State Space Model architectures combined with Gated CNN for medical image classification.
+Nghiên cứu này được thực hiện trong khuôn khổ đề tài nghiên cứu khoa học cấp trường về phát triển kiến trúc State Space Model kết hợp Gated CNN cho phân loại ảnh y tế.
