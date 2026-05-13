@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+
+# Virtual environments
+venv/
+env/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.qodo/
+
+# Model checkpoints & weights (large files)
+*.pth
+*.pt
+*.ckpt
+*.bin
+checkpoints/
+checkpoints_finetune/
+model_checkpoints.pth
+
+# Data files (large)
+data/
+*.npz
+*.zip
+*.tar.gz
+*.tar
+
+# Output files
+*.log
+*.csv
+outputs/
+results/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Distribution
+dist/
+build/
+*.egg-info/
