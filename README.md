@@ -13,7 +13,7 @@
 
 ---
 
-## 📖 Tổng quan
+## Tổng quan
 
 **PVMedMambaCNN** (Parallel Vision MedMamba with CNN and Gating) là một kiến trúc mạng nơ-ron sâu lai mới, được thiết kế chuyên biệt cho bài toán phân loại ảnh y tế, đặc biệt là ảnh X-quang phổi (COVID-19, Bình thường, Viêm phổi).
 
@@ -27,7 +27,7 @@ Ba nhánh vận hành song song trên các tập con kênh đặc trưng khác n
 
 ---
 
-## 🏗️ Kiến trúc
+## Kiến trúc
 
 ### Tổng quan kiến trúc phân tầng
 
@@ -69,7 +69,7 @@ Ba nhánh vận hành song song trên các tập con kênh đặc trưng khác n
 
 ---
 
-## 📊 Kết quả
+## Kết quả
 
 ### Hiệu năng trên tập dữ liệu X-quang phổi (COVID-19 / Bình thường / Viêm phổi)
 
@@ -99,7 +99,7 @@ Ba nhánh vận hành song song trên các tập con kênh đặc trưng khác n
 
 ---
 
-## 🚀 Bắt đầu
+## Bắt đầu
 
 ### Yêu cầu hệ thống
 
@@ -142,7 +142,7 @@ Script huấn luyện sẽ tự động chia tập train/val nếu cần.
 
 ---
 
-## 💻 Hướng dẫn sử dụng
+## Hướng dẫn sử dụng
 
 ### Huấn luyện từ đầu
 
@@ -197,7 +197,7 @@ Kết quả đầu ra bao gồm:
 
 ---
 
-## 📁 Cấu trúc dự án
+## Cấu trúc dự án
 
 ```
 PMedMamba/
@@ -230,7 +230,7 @@ PMedMamba/
 
 ---
 
-## 🔬 Chi tiết kỹ thuật
+## Chi tiết kỹ thuật
 
 ### Module PSSM-A (Parallel SSM with Aggregation)
 
@@ -263,7 +263,7 @@ Số lượng phân đoạn tăng dần theo chiều sâu mạng, phù hợp v�
 
 ---
 
-## 📚 Tài liệu tham khảo
+## Tài liệu tham khảo
 
 - **MedMamba**: Yue & Li, 2024 — *MedMamba: Vision Mamba for Medical Image Classification*
 - **Mamba**: Gu & Dao, 2023 — *Mamba: Linear-Time Sequence Modeling with Selective State Spaces*
@@ -275,7 +275,7 @@ Số lượng phân đoạn tăng dần theo chiều sâu mạng, phù hợp v�
 
 ---
 
-## 📄 Giấy phép
+## Giấy phép
 
 Dự án được phát hành theo giấy phép MIT.
 
