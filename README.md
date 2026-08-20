@@ -1,5 +1,7 @@
 # PVMedMambaCNN — Kiến Trúc Lai Ba Nhánh Song Song cho Phân Loại Ảnh Y Tế
 
+**Duy-Duc Tran**¹, **Thi-Ngoc-Tram Truong**², **Phuc-Kiet Van**¹, and **Thi-Ngoc-Tram Nguyen**²
+<br>
 <p align="center">
   <b>Mô hình State Space đa phân đoạn kết hợp Gated CNN cho phân loại ảnh y tế</b>
 </p>
